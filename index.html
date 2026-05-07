@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SignatureKit — Email Signature Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:       #0f0f0f;
+    --paper:     #f7f4ef;
+    --cream:     #ede9e2;
+    --rule:      #d6d0c8;
+    --accent:    #c8502a;
+    --accent2:   #2a6ec8;
+    --muted:     #6b6560;
+    --white:     #ffffff;
+    --shadow:    0 2px 12px rgba(15,15,15,.10);
+    --radius:    6px;
+    --mono:      'DM Mono', monospace;
+    --serif:     'DM Serif Display', Georgia, serif;
+    --sans:      'DM Sans', system-ui, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1.5px solid var(--rule);
+    background: var(--white);
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--serif);
+    font-size: 20px;
+    color: var(--ink);
+    letter-spacing: -.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  header nav { display: flex; gap: 6px; }
+  header nav button {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--rule);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+  .btn-primary {
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    color: var(--white);
+  }
+  .btn-primary:hover { background: #333; }
+  .btn-accent {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: var(--white);
+  }
+  .btn-accent:hover { background: #b04422; }
+
+  /* ── LAYOUT ── */
+  .app {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    height: calc(100vh - 60px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--white);
+    border-right: 1.5px solid var(--rule);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-tabs {
+    display: flex;
+    border-bottom: 1.5px solid var(--rule);
+    position: sticky;
+    top: 0;
+    background: var(--white);
+    z-index: 10;
+  }
+  .sidebar-tab {
+    flex: 1;
+    padding: 12px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1.5px;
+    transition: all .15s;
+  }
+  .sidebar-tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .sidebar-tab:hover:not(.active) { color: var(--ink); }
+
+  .tab-panel { display: none; padding: 20px; flex-direction: column; gap: 18px; }
+  .tab-panel.active { display: flex; }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field-input {
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    transition: border-color .15s;
+    width: 100%;
+  }
+  .field-input:focus { outline: none; border-color: var(--ink); background: var(--white); }
+  .field-input::placeholder { color: #b0aaa4; }
+
+  .section-divider {
+    border: none;
+    border-top: 1px dashed var(--rule);
+    margin: 4px 0;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  /* Color swatch row */
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .swatch {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all .15s;
+    flex-shrink: 0;
+  }
+  .swatch.active { border-color: var(--ink); transform: scale(1.15); }
+  .swatch-custom {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px dashed var(--rule);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--muted);
+    position: relative;
+    overflow: hidden;
+  }
+  .swatch-custom input[type="color"] {
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    top: -50%;
+    left: -50%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* Font select */
+  .font-select {
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    width: 100%;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6560' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+    transition: border-color .15s;
+  }
+  .font-select:focus { outline: none; border-color: var(--ink); }
+
+  /* Toggle */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .toggle-label { font-size: 13px; color: var(--ink); }
+  .toggle {
+    width: 36px; height: 20px;
+    background: var(--rule);
+    border-radius: 10px;
+    position: relative;
+    cursor: pointer;
+    transition: background .2s;
+    flex-shrink: 0;
+    border: none;
+  }
+  .toggle.on { background: var(--ink); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--white);
+    top: 3px; left: 3px;
+    transition: transform .2s;
+  }
+  .toggle.on::after { transform: translateX(16px); }
+
+  /* Social links list */
+  .social-list { display: flex; flex-direction: column; gap: 8px; }
+  .social-item {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .social-icon {
+    width: 28px; height: 28px;
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Image upload area */
+  .upload-area {
+    border: 2px dashed var(--rule);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--paper);
+    position: relative;
+  }
+  .upload-area:hover { border-color: var(--ink); background: var(--cream); }
+  .upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .upload-area-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .upload-area-label { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .logo-preview { max-width: 100%; max-height: 48px; object-fit: contain; display: block; margin: 0 auto 8px; }
+
+  /* Range slider */
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  .range-input { flex: 1; accent-color: var(--ink); cursor: pointer; }
+  .range-val { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 28px; text-align: right; }
+
+  /* ── MAIN ── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .preview-bar {
+    border-bottom: 1.5px solid var(--rule);
+    background: var(--white);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .preview-bar-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .preview-bar-actions { display: flex; gap: 8px; }
+
+  .preview-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    background: var(--paper);
+  }
+
+  /* Email mockup */
+  .email-mockup {
+    background: var(--white);
+    border: 1.5px solid var(--rule);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    animation: fadeUp .4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .email-chrome {
+    background: var(--cream);
+    border-bottom: 1px solid var(--rule);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .email-dots { display: flex; gap: 6px; }
+  .email-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .email-fields {
+    background: var(--white);
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--rule);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .email-field { font-size: 12px; color: var(--muted); }
+  .email-field span { color: var(--ink); font-weight: 500; }
+  .email-body {
+    padding: 24px 28px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .email-body p { margin-bottom: 12px; color: #444; }
+  .email-sig-wrap {
+    padding: 0 28px 28px;
+  }
+  .sig-divider {
+    border: none;
+    border-top: 1px solid var(--rule);
+    margin-bottom: 20px;
+  }
+
+  /* ── THE ACTUAL SIGNATURE ── */
+  #sig-preview {
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #191919;
+  }
+
+  /* ── CODE PANEL ── */
+  .code-panel {
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    animation: fadeUp .4s ease .1s both;
+  }
+  .code-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .code-panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .copy-btn {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    color: var(--white);
+    transition: all .15s;
+  }
+  .copy-btn:hover { background: #333; }
+  .copy-btn.copied { background: #1a7a3c; border-color: #1a7a3c; }
+  .code-block {
+    background: #0f0f0f;
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #c9c0b4;
+    white-space: pre;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .code-block .tag { color: #e07f60; }
+  .code-block .attr { color: #7ec8a0; }
+  .code-block .val { color: #c9a96e; }
+  .code-block .comment { color: #555; }
+
+  /* Install instructions */
+  .install-steps {
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    background: var(--white);
+    border: 1.5px solid var(--rule);
+    border-radius: 10px;
+    padding: 24px 28px;
+    animation: fadeUp .4s ease .2s both;
+  }
+  .install-steps h3 {
+    font-family: var(--serif);
+    font-size: 16px;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+  .step-list { display: flex; flex-direction: column; gap: 12px; counter-reset: steps; }
+  .step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-text { font-size: 13px; color: #444; line-height: 1.6; }
+  .step-text code { font-family: var(--mono); font-size: 11.5px; background: var(--cream); padding: 1px 5px; border-radius: 3px; color: var(--ink); }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #bbb; }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: var(--cream);
+    color: var(--muted);
+    border: 1px solid var(--rule);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    SignatureKit
+  </div>
+  <nav>
+    <button class="btn-ghost" onclick="exportHTML()">Export HTML</button>
+    <button class="btn-accent" onclick="copyCode()">Copy Code</button>
+  </nav>
+</header>
+
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="sidebar-tab active" onclick="switchTab('identity',this)">Identity</button>
+      <button class="sidebar-tab" onclick="switchTab('design',this)">Design</button>
+      <button class="sidebar-tab" onclick="switchTab('social',this)">Social</button>
+      <button class="sidebar-tab" onclick="switchTab('logo',this)">Logo</button>
+    </div>
+
+    <!-- IDENTITY TAB -->
+    <div id="tab-identity" class="tab-panel active">
+      <div class="field-group">
+        <label class="field-label">Full Name</label>
+        <input class="field-input" id="f-name" type="text" placeholder="Jane Smith" value="Jane Smith" oninput="render()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Job Title</label>
+        <input class="field-input" id="f-job" type="text" placeholder="Senior Designer" value="Senior Designer" oninput="render()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Company</label>
+        <input class="field-input" id="f-company" type="text" placeholder="Acme Studio" value="" oninput="render()" />
+      </div>
+      <hr class="section-divider">
+      <div class="field-group">
+        <label class="field-label">Email</label>
+        <input class="field-input" id="f-email" type="email" placeholder="jane@acme.com" value="" oninput="render()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Phone</label>
+        <input class="field-input" id="f-phone" type="tel" placeholder="+1 (555) 000-0000" value="" oninput="render()" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Website</label>
+        <input class="field-input" id="f-website" type="url" placeholder="https://acme.com" value="" oninput="render()" />
+      </div>
+    </div>
+
+    <!-- DESIGN TAB -->
+    <div id="tab-design" class="tab-panel">
+      <div class="field-group">
+        <label class="field-label">Name Colour</label>
+        <div class="swatch-row">
+          <div class="swatch active" style="background:#191919" data-color="#191919" onclick="setSwatch('nameColor',this)"></div>
+          <div class="swatch" style="background:#c8502a" data-color="#c8502a" onclick="setSwatch('nameColor',this)"></div>
+          <div class="swatch" style="background:#2a6ec8" data-color="#2a6ec8" onclick="setSwatch('nameColor',this)"></div>
+          <div class="swatch" style="background:#1a7a3c" data-color="#1a7a3c" onclick="setSwatch('nameColor',this)"></div>
+          <div class="swatch" style="background:#7a3c8a" data-color="#7a3c8a" onclick="setSwatch('nameColor',this)"></div>
+          <div class="swatch-custom" title="Custom colour">
+            ✎
+            <input type="color" id="nameColorPicker" value="#191919" oninput="setCustomColor('nameColor',this.value)" />
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Text Colour</label>
+        <div class="swatch-row">
+          <div class="swatch active" style="background:#191919" data-color="#191919" onclick="setSwatch('textColor',this)" data-group="textColor"></div>
+          <div class="swatch" style="background:#555555" data-color="#555555" onclick="setSwatch('textColor',this)" data-group="textColor"></div>
+          <div class="swatch" style="background:#888888" data-color="#888888" onclick="setSwatch('textColor',this)" data-group="textColor"></div>
+          <div class="swatch-custom" title="Custom colour">
+            ✎
+            <input type="color" id="textColorPicker" value="#191919" oninput="setCustomColor('textColor',this.value)" />
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Font Family</label>
+        <select class="font-select" id="f-font" onchange="render()">
+          <option value="Georgia,'Times New Roman',serif">Georgia (Serif)</option>
+          <option value="'Times New Roman',Times,serif">Times New Roman</option>
+          <option value="Arial,Helvetica,sans-serif">Arial (Sans-serif)</option>
+          <option value="'Trebuchet MS',sans-serif">Trebuchet MS</option>
+          <option value="Verdana,Geneva,sans-serif">Verdana</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Name Size</label>
+        <div class="range-row">
+          <input type="range" class="range-input" id="f-namesize" min="12" max="24" value="16" oninput="this.nextElementSibling.textContent=this.value+'px';render()" />
+          <span class="range-val">16px</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Details Size</label>
+        <div class="range-row">
+          <input type="range" class="range-input" id="f-detailsize" min="10" max="16" value="12" oninput="this.nextElementSibling.textContent=this.value+'px';render()" />
+          <span class="range-val">12px</span>
+        </div>
+      </div>
+      <hr class="section-divider">
+      <div class="section-title">Divider</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Show divider line</span>
+        <button class="toggle on" id="toggle-divider" onclick="toggleOption('divider',this)"></button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Show social icons</span>
+        <button class="toggle on" id="toggle-social" onclick="toggleOption('social',this)"></button>
+      </div>
+    </div>
+
+    <!-- SOCIAL TAB -->
+    <div id="tab-social" class="tab-panel">
+      <div class="social-list">
+        <div class="social-item">
+          <div class="social-icon" style="background:#0077b5;color:#fff">in</div>
+          <input class="field-input" id="s-linkedin" type="url" placeholder="LinkedIn URL" value="https://www.linkedin.com/company/bettygaming/" oninput="render()" />
+        </div>
+        <div class="social-item">
+          <div class="social-icon" style="background:#1877f2;color:#fff">f</div>
+          <input class="field-input" id="s-facebook" type="url" placeholder="Facebook URL" value="https://www.facebook.com/playbettycasino" oninput="render()" />
+        </div>
+        <div class="social-item">
+          <div class="social-icon" style="background:radial-gradient(circle at 30% 110%,#fd5 10%,#f73 40%,#d3327b 65%,#a93ab5 90%);color:#fff">✦</div>
+          <input class="field-input" id="s-instagram" type="url" placeholder="Instagram URL" value="https://www.instagram.com/bettyontario/" oninput="render()" />
+        </div>
+        <div class="social-item">
+          <div class="social-icon" style="background:#010101;color:#fff">♪</div>
+          <input class="field-input" id="s-tiktok" type="url" placeholder="TikTok URL" value="https://www.tiktok.com/@bettyontario" oninput="render()" />
+        </div>
+        <div class="social-item">
+          <div class="social-icon" style="background:#1da1f2;color:#fff">𝕏</div>
+          <input class="field-input" id="s-twitter" type="url" placeholder="X / Twitter URL" value="" oninput="render()" />
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:4px">Leave blank to hide an icon.</p>
+    </div>
+
+    <!-- LOGO TAB -->
+    <div id="tab-logo" class="tab-panel">
+      <div class="field-group">
+        <label class="field-label">Logo Image</label>
+        <div class="upload-area" id="upload-area">
+          <input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
+          <div id="upload-placeholder">
+            <div class="upload-area-label">Drop image or click to browse</div>
+            <div class="upload-area-text">PNG, JPG, SVG, WebP<br>Recommended: PNG with transparent background</div>
+          </div>
+          <img id="logo-preview-img" class="logo-preview" src="https://cdn.signaturehound.com/users/4rp4lly8ob85a/2s655lmov4qkvo.png" style="display:block" alt="Logo preview" />
+        </div>
+        <div style="margin-top:6px;display:flex;gap:6px">
+          <button class="btn-ghost" style="font-size:11px;padding:5px 10px" onclick="clearLogo()">Remove logo</button>
+          <button class="btn-ghost" style="font-size:11px;padding:5px 10px" onclick="resetLogo()">Reset default</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Logo Height</label>
+        <div class="range-row">
+          <input type="range" class="range-input" id="f-logoheight" min="24" max="80" value="40" oninput="this.nextElementSibling.textContent=this.value+'px';render()" />
+          <span class="range-val">40px</span>
+        </div>
+      </div>
+      <div class="toggle-row" style="margin-top:4px">
+        <span class="toggle-label">Show vertical divider</span>
+        <button class="toggle on" id="toggle-vdivider" onclick="toggleOption('vdivider',this)"></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+    <div class="preview-bar">
+      <span class="preview-bar-title">Live Preview</span>
+      <div class="preview-bar-actions">
+        <span class="badge" id="client-badge">Outlook · macOS</span>
+      </div>
+    </div>
+
+    <div class="preview-area">
+
+      <!-- Email mockup -->
+      <div class="email-mockup">
+        <div class="email-chrome">
+          <div class="email-dots">
+            <div class="email-dot" style="background:#ff5f57"></div>
+            <div class="email-dot" style="background:#febc2e"></div>
+            <div class="email-dot" style="background:#28c840"></div>
+          </div>
+        </div>
+        <div class="email-fields">
+          <div class="email-field"><b>From:</b> <span id="preview-from">Jane Smith &lt;jane@acme.com&gt;</span></div>
+          <div class="email-field"><b>To:</b> <span>recipient@example.com</span></div>
+          <div class="email-field"><b>Subject:</b> <span>Following up on our conversation</span></div>
+        </div>
+        <div class="email-body">
+          <p>Hi there,</p>
+          <p>Just circling back on our chat from last week. Let me know if you have any questions or need anything from my end.</p>
+          <p>Looking forward to connecting soon.</p>
+        </div>
+        <div class="email-sig-wrap">
+          <hr class="sig-divider" />
+          <div id="sig-preview"></div>
+        </div>
+      </div>
+
+      <!-- Code output -->
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <span class="code-panel-title">HTML Output — Outlook Classic (macOS) safe</span>
+          <button class="copy-btn" id="copy-btn" onclick="copyCode()">Copy</button>
+        </div>
+        <div class="code-block" id="code-output"></div>
+      </div>
+
+      <!-- Install steps -->
+      <div class="install-steps">
+        <h3>Installing in Outlook Classic · macOS</h3>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-text">Click <strong>Copy Code</strong> above to copy your HTML signature.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-text">Open Outlook → <code>Preferences</code> → <code>Signatures</code>.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-text">Click <code>+</code> to add a new signature, give it a name.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-text">In the signature editor, go to <code>Format</code> menu → <code>HTML</code> to enable HTML mode, then paste the copied code.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-text">Save and assign the signature to your account. All images must remain hosted online (they are referenced by URL, not embedded).</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ── STATE ──
+const state = {
+  nameColor:  '#191919',
+  textColor:  '#191919',
+  showDivider: true,
+  showSocial:  true,
+  showVDivider: true,
+  logoSrc: 'https://cdn.signaturehound.com/users/4rp4lly8ob85a/2s655lmov4qkvo.png',
+};
+
+const SOCIAL_ICONS = {
+  linkedin:  'https://cdn.signaturehound.com/users/4rp4lly8ob85a/40c4d1d5-814d-40d2-8c21-aa6d0711c3a4.png',
+  facebook:  'https://cdn.signaturehound.com/users/4rp4lly8ob85a/dbfdb6c4-8202-4a1f-9352-2d73519f3827.png',
+  instagram: 'https://cdn.signaturehound.com/users/4rp4lly8ob85a/8977f207-65a8-40d6-af90-4477e6c7d758.png',
+  tiktok:    'https://cdn.signaturehound.com/users/4rp4lly8ob85a/e2a0a789-9c27-478e-a476-c38e54f4dafe.png',
+  twitter:   'https://cdn.signaturehound.com/users/4rp4lly8ob85a/twitter.png', // placeholder; will be hidden if blank
+};
+
+// ── RENDER ──
+function render() {
+  const name       = v('f-name');
+  const job        = v('f-job');
+  const company    = v('f-company');
+  const email      = v('f-email');
+  const phone      = v('f-phone');
+  const website    = v('f-website');
+  const font       = v('f-font');
+  const nameSize   = v('f-namesize');
+  const detailSize = v('f-detailsize');
+  const logoH      = v('f-logoheight');
+
+  // social
+  const socials = ['linkedin','facebook','instagram','tiktok','twitter']
+    .map(k => ({ key: k, url: v('s-'+k) }))
+    .filter(s => s.url.trim() !== '');
+
+  // from line
+  document.getElementById('preview-from').textContent =
+    name + (email ? ` <${email}>` : '');
+
+  const html = buildSignatureHTML({ name, job, company, email, phone, website,
+    font, nameSize, detailSize, logoH, socials });
+
+  document.getElementById('sig-preview').innerHTML = html;
+  document.getElementById('code-output').innerHTML = syntaxHighlight(html);
+}
+
+function v(id) {
+  return document.getElementById(id)?.value ?? '';
+}
+
+function buildSignatureHTML({ name, job, company, email, phone, website,
+  font, nameSize, detailSize, logoH, socials }) {
+
+  // details rows
+  let details = '';
+  const detailStyle = `margin:0;padding:0;font-size:${detailSize}px;font-family:${font};color:${state.textColor};line-height:1.5`;
+
+  if (company) details += `<p style="${detailStyle}">${esc(company)}</p>`;
+  if (email)   details += `<p style="${detailStyle}"><a href="mailto:${esc(email)}" style="color:${state.textColor};text-decoration:none">${esc(email)}</a></p>`;
+  if (phone)   details += `<p style="${detailStyle}"><a href="tel:${esc(phone)}" style="color:${state.textColor};text-decoration:none">${esc(phone)}</a></p>`;
+  if (website) {
+    const label = website.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    details += `<p style="${detailStyle}"><a href="${esc(website)}" target="_blank" style="color:${state.textColor};text-decoration:none">${esc(label)}</a></p>`;
+  }
+
+  // social icons
+  let socialCells = '';
+  if (state.showSocial && socials.length > 0) {
+    socials.forEach((s, i) => {
+      const mr = i < socials.length - 1 ? 'margin-right:6px;' : '';
+      socialCells += `<a href="${esc(s.url)}" target="_blank" style="text-decoration:none;display:inline-block;margin:0;padding:0">
+  <img src="${SOCIAL_ICONS[s.key] || ''}" alt="${cap(s.key)}" width="20" height="20" border="0" style="display:inline-block;border:none;outline:none;text-decoration:none;${mr}" />
+</a>`;
+    });
+  }
+
+  // logo row
+  const logoHTML = state.logoSrc ? `<td valign="middle" style="padding-right:10px;vertical-align:middle">
+  <img src="${state.logoSrc}" alt="Logo" height="${logoH}" border="0" style="display:block;border:none;outline:none;text-decoration:none;height:${logoH}px;width:auto" />
+</td>
+${state.showVDivider ? `<td valign="middle" style="padding-right:10px;vertical-align:middle">
+  <img src="https://signaturehound.com/api/v1/file/5ucllyn3u0vy" alt="" width="1" height="${logoH}" border="0" style="display:block;border:none;outline:none;text-decoration:none" />
+</td>` : ''}` : '';
+
+  const bottomRow = (state.logoSrc || (state.showSocial && socials.length > 0)) ? `
+<tr>
+  <td>
+    <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">
+      <tr>
+        ${logoHTML}
+        ${(state.showSocial && socials.length > 0) ? `<td valign="middle" style="vertical-align:middle;white-space:nowrap">
+          ${socialCells}
+        </td>` : ''}
+      </tr>
+    </table>
+  </td>
+</tr>` : '';
+
+  return `<div style="font-family:${font};color:#191919">
+  <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">
+    <tr>
+      <td style="padding-bottom:${(details || bottomRow) ? '10px' : '0'}">
+        <p style="margin:0;padding:0;font-size:${nameSize}px;font-weight:bold;font-family:${font};color:${state.nameColor};line-height:1.4">${esc(name) || '{{name}}'}</p>
+        <p style="margin:0;padding:0;font-size:${detailSize}px;font-family:${font};color:${state.textColor};line-height:1.4">${esc(job) || '{{job}}'}</p>
+        ${details}
+      </td>
+    </tr>
+    ${bottomRow}
+  </table>
+</div>`;
+}
+
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function cap(s) { return s.charAt(0).toUpperCase()+s.slice(1); }
+
+// ── SYNTAX HIGHLIGHT ──
+function syntaxHighlight(html) {
+  return html
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/(&lt;\/?)([\w]+)/g, '<span class="tag">$1$2</span>')
+    .replace(/([\w-]+)=(&quot;[^&]*&quot;)/g, '<span class="attr">$1</span>=<span class="val">$2</span>');
+}
+
+// ── TABS ──
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── SWATCHES ──
+function setSwatch(prop, el) {
+  state[prop] = el.dataset.color;
+  // update active state within the same swatch-row
+  el.closest('.swatch-row').querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+function setCustomColor(prop, val) {
+  state[prop] = val;
+  render();
+}
+
+// ── TOGGLES ──
+function toggleOption(key, btn) {
+  const map = { divider:'showDivider', social:'showSocial', vdivider:'showVDivider' };
+  state[map[key]] = !state[map[key]];
+  btn.classList.toggle('on', state[map[key]]);
+  render();
+}
+
+// ── LOGO ──
+function handleLogoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.logoSrc = ev.target.result;
+    document.getElementById('logo-preview-img').src = state.logoSrc;
+    document.getElementById('logo-preview-img').style.display = 'block';
+    document.getElementById('upload-placeholder').style.display = 'none';
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+function clearLogo() {
+  state.logoSrc = '';
+  document.getElementById('logo-preview-img').style.display = 'none';
+  document.getElementById('upload-placeholder').style.display = 'block';
+  render();
+}
+function resetLogo() {
+  state.logoSrc = 'https://cdn.signaturehound.com/users/4rp4lly8ob85a/2s655lmov4qkvo.png';
+  document.getElementById('logo-preview-img').src = state.logoSrc;
+  document.getElementById('logo-preview-img').style.display = 'block';
+  document.getElementById('upload-placeholder').style.display = 'none';
+  render();
+}
+
+// ── COPY / EXPORT ──
+function getCleanHTML() {
+  const socials = ['linkedin','facebook','instagram','tiktok','twitter']
+    .map(k => ({ key: k, url: v('s-'+k) }))
+    .filter(s => s.url.trim() !== '');
+  return buildSignatureHTML({
+    name: v('f-name'), job: v('f-job'), company: v('f-company'),
+    email: v('f-email'), phone: v('f-phone'), website: v('f-website'),
+    font: v('f-font'), nameSize: v('f-namesize'), detailSize: v('f-detailsize'),
+    logoH: v('f-logoheight'), socials
+  });
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(getCleanHTML()).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function exportHTML() {
+  const html = getCleanHTML();
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'email-signature.html';
+  a.click();
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
